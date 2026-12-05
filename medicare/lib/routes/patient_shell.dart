@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../core/widgets/placeholder_screen.dart';
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_spacing.dart';
+import '../core/widgets/app_card.dart';
 import 'app_routes.dart';
 
 /// Contenedor del paciente con el menú inferior:
@@ -48,27 +51,55 @@ class _PatientHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Inicio')),
+      appBar: AppBar(title: const Text('Inicio'), automaticallyImplyLeading: false),
       body: SafeArea(
         child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            ListTile(
-              leading: const Icon(Icons.history_rounded),
-              title: const Text('Historial de consultas'),
-              subtitle: const Text('Consulta tus citas completadas y canceladas'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.pushNamed(context, AppRoutes.history),
+            const _HomeLink(
+              icon: Icons.history_rounded,
+              title: 'Historial de consultas',
+              subtitle: 'Consulta tus citas completadas y canceladas.',
+              route: AppRoutes.history,
             ),
-            ListTile(
-              leading: const Icon(Icons.notifications_rounded),
-              title: const Text('Notificaciones'),
-              subtitle: const Text('Revisa los avisos de tus citas'),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.pushNamed(context, AppRoutes.notifications),
+            const SizedBox(height: AppSpacing.md),
+            const _HomeLink(
+              icon: Icons.notifications_rounded,
+              title: 'Notificaciones',
+              subtitle: 'Revisa los avisos de tus citas.',
+              route: AppRoutes.notifications,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _HomeLink extends StatelessWidget {
+  const _HomeLink({required this.icon, required this.title, required this.subtitle, required this.route});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AppCard(
+      onTap: () => Navigator.pushNamed(context, route),
+      child: Row(children: [
+        Icon(icon, color: AppColors.primary),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: text.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text(subtitle, style: text.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+        ])),
+        const SizedBox(width: AppSpacing.sm),
+        const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+      ]),
     );
   }
 }

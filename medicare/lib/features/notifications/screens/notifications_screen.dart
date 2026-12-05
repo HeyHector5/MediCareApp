@@ -9,6 +9,7 @@ import 'package:medicare/models/models.dart';
 import 'package:medicare/routes/app_routes.dart';
 
 import '../providers/notification_providers.dart';
+import '../push_registration.dart';
 import '../widgets/notification_card.dart';
 
 const _writeTimeout = Duration(seconds: 10);
@@ -43,6 +44,23 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _markingAll = false;
+  bool _registering = false;
+
+  Future<void> _enablePush() async {
+    setState(() => _registering = true);
+    try {
+      final enabled = await registerAppointmentAlerts(ask: true);
+      if (mounted) showAppSnackBar(context, enabled
+          ? 'Avisos activados en este dispositivo.'
+          : 'Comprueba el permiso de notificaciones de este dispositivo.');
+    } on StateError catch (error) {
+      if (mounted) showAppSnackBar(context, error.message);
+    } catch (_) {
+      if (mounted) showAppSnackBar(context, 'No pudimos activar los avisos. Inténtalo de nuevo.');
+    } finally {
+      if (mounted) setState(() => _registering = false);
+    }
+  }
 
   Future<void> _markAllAsRead() async {
     setState(() => _markingAll = true);
@@ -83,7 +101,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final isDoctor = ref.read(currentUserProvider).value?.isDoctor ?? false;
     Navigator.pushNamed(
       context,
-      isDoctor ? AppRoutes.doctorAppointmentDetail : AppRoutes.appointmentDetail,
+      isDoctor ? AppRoutes.doctorAppointmentDetail : AppRoutes.consultationDetail,
       arguments: appointmentId,
     );
   }
@@ -97,12 +115,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       appBar: AppBar(
         title: const Text('Notificaciones'),
         actions: [
-          AppButton(
-            label: 'Marcar como leídas',
-            variant: AppButtonVariant.text,
-            expand: false,
-            isLoading: _markingAll,
-            onPressed: hasUnread ? _markAllAsRead : null,
+          IconButton(
+            tooltip: 'Activar avisos en este dispositivo',
+            icon: const Icon(Icons.notifications_rounded),
+            onPressed: _registering ? null : _enablePush,
+          ),
+          IconButton(
+            tooltip: 'Marcar todas como leídas',
+            icon: const Icon(Icons.done_all_rounded),
+            onPressed: hasUnread && !_markingAll ? _markAllAsRead : null,
           ),
           const SizedBox(width: AppSpacing.sm),
         ],

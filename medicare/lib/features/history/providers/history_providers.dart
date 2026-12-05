@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medicare/core/providers/firebase_providers.dart';
 import 'package:medicare/models/models.dart';
 
-/// Max appointments the history reads. Filters only apply to these.
-const historyLimit = 50;
-
 bool _isPermissionDenied(Object error) =>
     error is FirebaseException && error.code == 'permission-denied';
 
@@ -30,7 +27,6 @@ final patientHistoryProvider = StreamProvider.autoDispose<List<Appointment>>((re
           AppointmentStatus.cancelled.value,
         ])
         .orderBy('startAt', descending: true)
-        .limit(historyLimit)
         .snapshots()
         .map((snapshot) => snapshot.docs.map(Appointment.fromFirestore).toList());
   });

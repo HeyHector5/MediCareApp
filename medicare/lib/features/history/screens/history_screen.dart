@@ -93,11 +93,7 @@ class _FilteredHistory extends StatelessWidget {
                   title: 'No hay consultas con estos filtros',
                   message: 'Prueba con otra fecha, médico o especialidad.',
                 )
-              : _MonthGroupedList(
-                  appointments: visible,
-                  // The query stops at historyLimit, so older ones aren't loaded.
-                  showLimitNote: appointments.length >= historyLimit,
-                ),
+              : _MonthGroupedList(appointments: visible),
         ),
       ],
     );
@@ -105,11 +101,10 @@ class _FilteredHistory extends StatelessWidget {
 }
 
 class _MonthGroupedList extends StatelessWidget {
-  const _MonthGroupedList({required this.appointments, required this.showLimitNote});
+  const _MonthGroupedList({required this.appointments});
 
   /// Already sorted newest first.
   final List<Appointment> appointments;
-  final bool showLimitNote;
 
   @override
   Widget build(BuildContext context) {
@@ -138,15 +133,6 @@ class _MonthGroupedList extends StatelessWidget {
           ),
         ),
       );
-    }
-
-    if (showLimitNote) {
-      children
-        ..add(const SizedBox(height: AppSpacing.lg))
-        ..add(Text(
-          'Mostramos tus $historyLimit consultas más recientes.',
-          style: textTheme.bodySmall,
-        ));
     }
 
     return ListView(
