@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../core/widgets/placeholder_screen.dart';
+import '../features/history/screens/consultation_detail_screen.dart';
+import '../features/history/screens/history_screen.dart';
+import '../features/notifications/screens/notifications_screen.dart';
 import 'app_routes.dart';
 import 'auth_gate.dart';
 import 'doctor_shell.dart';
@@ -39,11 +42,9 @@ class AppRouter {
         PlaceholderScreen(title: 'Cita confirmada', owner: 'CARLA', argument: id),
       AppRoutes.appointmentDetail =>
         PlaceholderScreen(title: 'Detalle de la cita', owner: 'CARLA', argument: id),
-      AppRoutes.history => const PlaceholderScreen(title: 'Historial', owner: 'ROBINSON'),
-      AppRoutes.consultationDetail =>
-        PlaceholderScreen(title: 'Detalle de la consulta', owner: 'ROBINSON', argument: id),
-      AppRoutes.notifications =>
-        const PlaceholderScreen(title: 'Notificaciones', owner: 'ROBINSON'),
+      AppRoutes.history => const HistoryScreen(),
+      AppRoutes.consultationDetail => ConsultationDetailScreen.fromArguments(settings.arguments),
+      AppRoutes.notifications => const NotificationsScreen(),
 
       // Compartidas
       AppRoutes.chat => PlaceholderScreen(title: 'Chat', owner: 'HECTOR', argument: id),
