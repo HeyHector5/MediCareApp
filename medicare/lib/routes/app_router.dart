@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/widgets/placeholder_screen.dart';
+import '../features/chat/screens/chat_screen.dart';
 import '../features/history/screens/consultation_detail_screen.dart';
 import '../features/history/screens/history_screen.dart';
 import '../features/notifications/screens/notifications_screen.dart';
@@ -47,7 +48,7 @@ class AppRouter {
       AppRoutes.notifications => const NotificationsScreen(),
 
       // Compartidas
-      AppRoutes.chat => PlaceholderScreen(title: 'Chat', owner: 'HECTOR', argument: id),
+      AppRoutes.chat => ChatScreen.fromArguments(settings.arguments),
       AppRoutes.videoCall => PlaceholderScreen(title: 'Videollamada', owner: 'ANGEL', argument: id),
 
       // Médico

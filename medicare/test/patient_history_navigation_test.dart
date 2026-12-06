@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medicare/core/providers/firebase_providers.dart';
 import 'package:medicare/features/history/providers/history_providers.dart';
 import 'package:medicare/features/notifications/providers/notification_providers.dart';
 import 'package:medicare/models/models.dart';
@@ -20,6 +21,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            currentUidProvider.overrideWith((ref) => null),
             patientHistoryProvider.overrideWith(
               (ref) => Stream.value([appointment]),
             ),
@@ -46,6 +48,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            currentUidProvider.overrideWith((ref) => null),
             notificationsProvider.overrideWith(
               (ref) => Stream.value(const <AppNotification>[]),
             ),

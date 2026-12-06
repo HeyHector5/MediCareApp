@@ -4,6 +4,8 @@ import '../core/widgets/placeholder_screen.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/widgets/app_card.dart';
+import '../features/chat/screens/conversations_screen.dart';
+import '../features/profiles/screens/patient_profile_screen.dart';
 import 'app_routes.dart';
 
 /// Contenedor del paciente con el menú inferior:
@@ -23,8 +25,8 @@ class _PatientShellState extends State<PatientShell> {
   static const _tabs = <Widget>[
     _PatientHome(),
     PlaceholderScreen(title: 'Mis citas', owner: 'CARLA'),
-    PlaceholderScreen(title: 'Mensajes', owner: 'HECTOR'),
-    PlaceholderScreen(title: 'Mi perfil', owner: 'HECTOR'),
+    ConversationsScreen(),
+    PatientProfileScreen(),
   ];
 
   @override
