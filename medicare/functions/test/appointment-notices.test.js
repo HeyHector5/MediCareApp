@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { transition, reminderDue, reminderWindow, noticeId, noticeData } = require('../appointment-notices');
+const { transition, reminderDue, reminderWindow, noticeId, noticeData, recipients } = require('../appointment-notices');
 
 const now = Date.UTC(2026, 11, 5, 14);
 function visit(status, delay = reminderWindow) {
@@ -38,4 +38,35 @@ test('every event creates an unread inbox item linking to its visit', () => {
     assert.equal(item.read, false);
     assert.ok(item.body && item.title);
   }
+});
+
+const appointment = { patientId: 'p1', doctorId: 'd1' };
+const patient = { uid: 'p1', role: 'patient' };
+const doctor = { uid: 'd1', role: 'doctor' };
+
+test('bookings and reminders go to the patient and the assigned doctor', () => {
+  for (const type of ['appointment_booked', 'reminder']) {
+    assert.deepEqual(recipients(appointment, type), [patient, doctor]);
+    const patientNotice = noticeData(type, 'visit', now, patient.role);
+    const doctorNotice = noticeData(type, 'visit', now, doctor.role);
+    assert.notEqual(doctorNotice.title, patientNotice.title);
+    assert.equal(doctorNotice.appointmentId, 'visit');
+    assert.equal(doctorNotice.read, false);
+  }
+});
+
+test('the doctor receives a cancellation only when the patient cancelled', () => {
+  const type = 'appointment_cancelled';
+  assert.deepEqual(recipients({ ...appointment, cancelledBy: 'patient' }, type), [patient, doctor]);
+  for (const cancelledBy of ['doctor', undefined]) {
+    assert.deepEqual(recipients({ ...appointment, cancelledBy }, type), [patient]);
+  }
+});
+
+test('older bookings without a doctor and identical IDs keep a single patient notice', () => {
+  for (const doctorId of [undefined, '', patient.uid]) {
+    assert.deepEqual(recipients({ patientId: patient.uid, doctorId }, 'reminder'), [patient]);
+  }
+  assert.deepEqual(recipients(undefined, 'reminder'), []);
+  assert.deepEqual(recipients(appointment, 'new_message'), []);
 });

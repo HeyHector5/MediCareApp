@@ -3,7 +3,7 @@ const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestor
 const { getMessaging } = require('firebase-admin/messaging');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { transition, reminderDue, reminderWindow, noticeId, noticeData } = require('./appointment-notices');
+const { transition, reminderDue, reminderWindow, noticeId, noticeData, recipients } = require('./appointment-notices');
 
 initializeApp();
 const db = getFirestore();
@@ -13,8 +13,16 @@ function inbox(uid, id) {
   return db.collection('users').doc(uid).collection('notifications').doc(id);
 }
 
-async function createOnce(transaction, ref, data) {
-  if (!(await transaction.get(ref)).exists) transaction.create(ref, data);
+async function writeNotices(transaction, appointment, appointmentId, type, id, createdAt) {
+  const targets = recipients(appointment, type);
+  if (!targets.length) return;
+  // Firestore requires all reads before the first write in a transaction.
+  const existing = await transaction.getAll(...targets.map(({ uid }) => inbox(uid, id)));
+  existing.forEach((snapshot, index) => {
+    if (!snapshot.exists) {
+      transaction.create(snapshot.ref, noticeData(type, appointmentId, createdAt, targets[index].role));
+    }
+  });
 }
 
 exports.appointmentChanged = onDocumentWritten(
@@ -29,7 +37,7 @@ exports.appointmentChanged = onDocumentWritten(
       const current = (await tx.get(after.ref)).data();
       // Events can arrive out of order. Don't announce a booking already cancelled.
       if (current?.patientId !== next.patientId || current.status !== next.status) return;
-      await createOnce(tx, inbox(next.patientId, id), noticeData(type, after.id, after.updateTime));
+      await writeNotices(tx, current, after.id, type, id, after.updateTime);
     });
   },
 );
@@ -50,8 +58,7 @@ exports.appointmentReminders = onSchedule(
           const appointment = (await tx.get(candidate.ref)).data();
           if (!appointment?.patientId || !reminderDue(appointment, Date.now())) return;
           const id = noticeId(candidate.id, 'reminder', appointment.startAt.toMillis());
-          await createOnce(tx, inbox(appointment.patientId, id),
-            noticeData('reminder', candidate.id, FieldValue.serverTimestamp()));
+          await writeNotices(tx, appointment, candidate.id, 'reminder', id, FieldValue.serverTimestamp());
         });
       }
       cursor = page.size === 100 ? page.docs[page.docs.length - 1] : undefined;
@@ -66,7 +73,7 @@ exports.deliverAppointmentNotice = onDocumentCreated(
     if (!id.startsWith('appt-')) return;
     const notice = event.data.data();
     const visit = (await db.collection('appointments').doc(notice.appointmentId).get()).data();
-    if (visit?.patientId !== uid) return;
+    if (!recipients(visit, notice.type).some(target => target.uid === uid)) return;
     if (notice.type === 'reminder' && (!reminderDue(visit, Date.now()) ||
         id !== noticeId(notice.appointmentId, 'reminder', visit.startAt.toMillis()))) return;
     if (notice.type === 'appointment_booked' && visit.status !== 'scheduled') return;

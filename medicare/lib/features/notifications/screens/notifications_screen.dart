@@ -87,7 +87,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  void _open(AppNotification notification) {
+  Future<void> _open(AppNotification notification) async {
     if (!notification.read) {
       // Firestore updates the list locally right away. If the write fails,
       // the only effect is that the dot comes back, so it isn't reported.
@@ -98,10 +98,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (appointmentId == null || appointmentId.isEmpty) return;
 
     // Doctors get notifications too, and their appointment detail is another route.
-    final isDoctor = ref.read(currentUserProvider).value?.isDoctor ?? false;
+    final AppUser? user;
+    try {
+      user = await ref.read(currentUserProvider.future);
+    } catch (_) {
+      if (mounted) showAppSnackBar(context, 'No pudimos cargar tu perfil. Inténtalo de nuevo.');
+      return;
+    }
+    if (!mounted || user == null || ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.pushNamed(
       context,
-      isDoctor ? AppRoutes.doctorAppointmentDetail : AppRoutes.consultationDetail,
+      user.isDoctor ? AppRoutes.doctorAppointmentDetail : AppRoutes.consultationDetail,
       arguments: appointmentId,
     );
   }

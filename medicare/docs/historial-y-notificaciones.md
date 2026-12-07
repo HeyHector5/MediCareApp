@@ -4,7 +4,16 @@ Desde Inicio el paciente abre sus consultas completadas y canceladas, combina lo
 
 ## Integración con el equipo
 
-El módulo de reservas guarda `patientId`, `status` y `startAt` (Timestamp) en `appointments`. Las funciones de Firebase generan los avisos a partir de esos cambios. Al reservar se confirma la cita y al cancelar se avisa al paciente. Cada minuto se revisan las citas programadas que comienzan dentro de los próximos 30 minutos. Los avisos se conservan en `users/{uid}/notifications`. El mensaje que aparece fuera de la aplicación es genérico.
+El módulo de reservas guarda `patientId`, `doctorId`, `status` y `startAt` (Timestamp) en `appointments`. Al cancelar indica quién lo hizo en `cancelledBy`. Las funciones de Firebase generan los siguientes avisos.
+
+| Evento | Paciente | Médico asignado |
+| --- | --- | --- |
+| Reserva | Confirmación | Nueva cita en la agenda |
+| Cancelación por el paciente | Confirmación de cancelación | Aviso de cancelación |
+| Cancelación por el médico | Aviso de cancelación | — |
+| Cita programada en los próximos 30 minutos | Recordatorio de cita | Recordatorio de agenda |
+
+Cada minuto se revisan las citas próximas. Cada destinatario recibe su propia copia en `users/{uid}/notifications` y puede marcarla como leída. El médico abre la bandeja desde la campana de Agenda. El mensaje que aparece fuera de la aplicación es genérico.
 
 ## Activación en Firebase
 
@@ -14,4 +23,4 @@ Para Chrome, usar HTTPS o localhost y la clave pública de Web Push del proyecto
 
 ## Verificación
 
-Ejecutar `node --test functions/test/appointment-notices.test.js` y `flutter test`. Con una cuenta de prueba, activar la campana, reservar una cita para dentro de diez minutos y comprobar confirmación y recordatorio en la bandeja y con la app en segundo plano. Cancelar y comprobar el tercer aviso. Una cita cancelada antes de la ventana de 30 minutos debe quedar sin recordatorio.
+Ejecutar `node --test functions/test/appointment-notices.test.js` y `flutter test`. Para probar la entrega real, iniciar sesión como paciente y médico en dos dispositivos o perfiles de navegador y activar los avisos en ambos. Reservar una cita para dentro de diez minutos y comprobar la reserva y el recordatorio en ambas bandejas y con la app en segundo plano. Cancelar como paciente y comprobar el aviso en ambas cuentas. Una cita cancelada antes de la ventana de 30 minutos debe quedar sin recordatorio.

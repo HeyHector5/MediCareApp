@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/widgets/placeholder_screen.dart';
 import '../features/chat/screens/conversations_screen.dart';
 import '../features/profiles/screens/doctor_profile_screen.dart';
+import 'app_routes.dart';
 
 /// Contenedor del médico con el menú inferior:
 /// Agenda, Pacientes, Mensajes, Perfil (en ese orden, según el branding.md)
@@ -29,6 +30,13 @@ class _DoctorShellState extends State<DoctorShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _index, children: _tabs),
+      floatingActionButton: _index == 0
+          ? FloatingActionButton(
+              tooltip: 'Notificaciones',
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.notifications),
+              child: const Icon(Icons.notifications_rounded),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
