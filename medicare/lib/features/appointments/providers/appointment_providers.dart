@@ -15,7 +15,7 @@ class SlotTakenException implements Exception {
   const SlotTakenException();
 
   /// Visible text for the user.
-  static const message = 'Ese horario ya no está disponible. Elige otro horario.';
+  static const message = 'Ese horario ya no está disponible. Elige otro.';
 
   @override
   String toString() => 'SlotTakenException: the slot is already booked';
