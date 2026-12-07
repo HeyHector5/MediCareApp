@@ -17,11 +17,18 @@ enum HistoryDateRange {
   final String label;
 
   /// Earliest `startAt` included, or null for no limit.
-  DateTime? since(DateTime now) => switch (this) {
-        HistoryDateRange.all => null,
-        HistoryDateRange.last30Days => DateTime(now.year, now.month, now.day - 30),
-        HistoryDateRange.last3Months => DateTime(now.year, now.month - 3, now.day),
-      };
+  DateTime? since(DateTime now) {
+    switch (this) {
+      case HistoryDateRange.all:
+        return null;
+      case HistoryDateRange.last30Days:
+        return DateTime(now.year, now.month, now.day - 30);
+      case HistoryDateRange.last3Months:
+        final month = DateUtils.addMonthsToMonthDate(now, -3);
+        final lastDay = DateUtils.getDaysInMonth(month.year, month.month);
+        return DateTime(month.year, month.month, now.day.clamp(1, lastDay));
+    }
+  }
 }
 
 /// Filters chosen by the user. They only work on data already loaded:
