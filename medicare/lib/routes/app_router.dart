@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/widgets/placeholder_screen.dart';
+import '../features/chat/screens/chat_screen.dart';
 import 'app_routes.dart';
 import 'auth_gate.dart';
 import 'doctor_shell.dart';
@@ -46,7 +47,7 @@ class AppRouter {
         const PlaceholderScreen(title: 'Notificaciones', owner: 'ROBINSON'),
 
       // Compartidas
-      AppRoutes.chat => PlaceholderScreen(title: 'Chat', owner: 'HECTOR', argument: id),
+      AppRoutes.chat => ChatScreen.fromArguments(settings.arguments),
       AppRoutes.videoCall => PlaceholderScreen(title: 'Videollamada', owner: 'ANGEL', argument: id),
 
       // Médico

@@ -5,6 +5,7 @@ library;
 export 'app_avatar.dart';
 export 'app_button.dart';
 export 'app_card.dart';
+export 'app_choice_chip.dart';
 export 'app_snack_bar.dart';
 export 'app_text_field.dart';
 export 'placeholder_screen.dart';
