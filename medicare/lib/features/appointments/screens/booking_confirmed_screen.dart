@@ -7,6 +7,7 @@ import 'package:medicare/core/widgets/widgets.dart';
 import 'package:medicare/models/models.dart';
 
 import '../providers/appointment_providers.dart';
+import '../widgets/appointment_info_row.dart';
 
 // Success icon size, the same as the state views (branding.md, section 7).
 const double _successIconSize = 48;
@@ -154,24 +155,22 @@ class _AppointmentSummary extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          _InfoRow(
+          AppointmentInfoRow(
             icon: Icons.schedule_rounded,
             text: formatTime(appointment.startAt),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _InfoRow(
+          AppointmentInfoRow(
             icon: Icons.medical_services_rounded,
             text: appointment.doctorName,
           ),
           Padding(
-            padding: const EdgeInsets.only(left: _InfoRow.textIndent),
+            padding: const EdgeInsets.only(left: AppointmentInfoRow.textIndent),
             child: Text(appointment.specialtyName, style: secondary),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _InfoRow(
-            icon: appointment.isVideoCall
-                ? Icons.videocam_rounded
-                : Icons.calendar_month_rounded,
+          AppointmentInfoRow(
+            icon: modalityIcon(appointment.modality),
             text: appointment.modality.label,
           ),
           if (appointment.reason.isNotEmpty) ...[
@@ -180,30 +179,6 @@ class _AppointmentSummary extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text});
-
-  static const double _iconSize = 20;
-
-  /// Left offset of the text, to align extra lines under it.
-  static const double textIndent = _iconSize + AppSpacing.sm;
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: _iconSize, color: AppColors.textSecondary),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
-      ],
     );
   }
 }
