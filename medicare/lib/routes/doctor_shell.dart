@@ -21,7 +21,7 @@ class _DoctorShellState extends State<DoctorShell> {
 
  static const _tabs = <Widget>[
   DoctorAgendaScreen(),
-  PlaceholderScreen(title: 'Pacientes', owner: 'ERIC'),
+  //SpecialtiesScreen(),
   ConversationsScreen(),
   DoctorProfileScreen(),
 ];
