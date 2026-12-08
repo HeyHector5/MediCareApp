@@ -11,17 +11,6 @@ import '../providers/medics_providers.dart';
 // Avatar size for doctor cards (branding.md, section 7).
 const double _avatarSize = 56;
 
-/// Lowercase and remove accents so "maria" finds "María".
-String _normalize(String text) {
-  const from = 'áéíóúüñ';
-  const to = 'aeiouun';
-  var result = text.toLowerCase();
-  for (var i = 0; i < from.length; i++) {
-    result = result.replaceAll(from[i], to[i]);
-  }
-  return result;
-}
-
 /// List of doctors with a search box. If [specialtyId] is null, shows all.
 class DoctorsScreen extends ConsumerStatefulWidget {
   const DoctorsScreen({super.key, this.specialtyId});
@@ -62,11 +51,11 @@ class _DoctorsScreenState extends ConsumerState<DoctorsScreen> {
                       ref.invalidate(doctorsProvider(widget.specialtyId)),
                 ),
                 data: (items) {
-                  final query = _normalize(_query.trim());
+                  final query = normalizeForSearch(_query.trim());
                   final visible = query.isEmpty
                       ? items
                       : items
-                            .where((d) => _normalize(d.name).contains(query))
+                            .where((d) => normalizeForSearch(d.name).contains(query))
                             .toList();
 
                   if (visible.isEmpty) {

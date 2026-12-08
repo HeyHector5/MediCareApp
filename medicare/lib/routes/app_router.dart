@@ -13,8 +13,10 @@ import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/register_screen.dart';
 import '../features/doctor_agenda/screens/doctor_appointment_detail_screen.dart';
 import '../features/doctor_agenda/screens/record_consultation_screen.dart';
+import '../features/medics/screens/availability_screen.dart';
 import '../features/medics/screens/doctor_detail_screen.dart';
 import '../features/medics/screens/doctors_screen.dart';
+import '../features/medics/screens/patient_detail_screen.dart';
 import '../features/medics/screens/specialties_screen.dart';
 import '../features/videocall/screens/video_call_screen.dart';
 
@@ -50,6 +52,8 @@ class AppRouter {
       AppRoutes.videoCall => VideoCallScreen(appointmentId: id ?? ''),
       AppRoutes.doctorAppointmentDetail => DoctorAppointmentDetailScreen(appointmentId: id ?? ''),
       AppRoutes.recordConsultation => RecordConsultationScreen(appointmentId: id ?? ''),
+      AppRoutes.availability => const AvailabilityScreen(),
+      AppRoutes.patientDetail => PatientDetailScreen(patientId: id ?? ''),
 
 
       AppRoutes.history => const HistoryScreen(),
