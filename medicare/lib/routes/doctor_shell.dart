@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../core/widgets/placeholder_screen.dart';
+import '../features/doctor_agenda/screens/doctor_agenda_screen.dart';
 import '../features/chat/screens/conversations_screen.dart';
 import '../features/profiles/screens/doctor_profile_screen.dart';
 import 'app_routes.dart';
@@ -19,12 +19,12 @@ class DoctorShell extends StatefulWidget {
 class _DoctorShellState extends State<DoctorShell> {
   int _index = 0;
 
-  static const _tabs = <Widget>[
-    PlaceholderScreen(title: 'Agenda', owner: 'ANGEL'),
-    PlaceholderScreen(title: 'Pacientes', owner: 'ERIC'),
-    ConversationsScreen(),
-    DoctorProfileScreen(),
-  ];
+ static const _tabs = <Widget>[
+  DoctorAgendaScreen(),
+  PlaceholderScreen(title: 'Pacientes', owner: 'ERIC'),
+  ConversationsScreen(),
+  DoctorProfileScreen(),
+];
 
   @override
   Widget build(BuildContext context) {

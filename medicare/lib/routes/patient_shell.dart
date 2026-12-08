@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../core/widgets/placeholder_screen.dart';
+import '../features/appointments/screens/my_appointments_screen.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/widgets/app_card.dart';
@@ -23,11 +23,11 @@ class _PatientShellState extends State<PatientShell> {
   int _index = 0;
 
   static const _tabs = <Widget>[
-    _PatientHome(),
-    PlaceholderScreen(title: 'Mis citas', owner: 'CARLA'),
-    ConversationsScreen(),
-    PatientProfileScreen(),
-  ];
+  _PatientHome(),
+  MyAppointmentsScreen(),
+  ConversationsScreen(),
+  PatientProfileScreen(),
+];
 
   @override
   Widget build(BuildContext context) {

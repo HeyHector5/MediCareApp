@@ -9,12 +9,13 @@ plugins {
 
 android {
     namespace = "com.example.medicare"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        
     }
 
     defaultConfig {
@@ -30,6 +31,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        minSdk = maxOf(flutter.minSdkVersion, 26)
     }
 
     buildTypes {
