@@ -1,22 +1,87 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medicare/core/theme/app_colors.dart';
 import 'package:medicare/core/theme/app_spacing.dart';
+import 'package:medicare/core/utils/formatters.dart';
 import 'package:medicare/core/widgets/widgets.dart';
+import 'package:medicare/features/appointments/providers/appointment_providers.dart';
 import 'package:medicare/features/doctor_agenda/providers/doctor_agenda_providers.dart';
 import 'package:medicare/features/doctor_agenda/utils/agenda_formatters.dart';
+import 'package:medicare/features/doctor_agenda/widgets/doctor_cancel_appointment_dialog.dart';
+import 'package:medicare/features/doctor_agenda/widgets/reschedule_appointment_sheet.dart';
 import 'package:medicare/models/models.dart';
 import 'package:medicare/routes/app_routes.dart';
 
 /// Detalle de una cita, vista del médico: datos del paciente, motivo y acciones.
 /// Ruta: AppRoutes.doctorAppointmentDetail, argumento: appointmentId.
-class DoctorAppointmentDetailScreen extends ConsumerWidget {
+///
+/// La cita se lee en tiempo real (doctorAppointmentProvider): al reprogramar o
+/// cancelar, la pantalla se actualiza sola.
+class DoctorAppointmentDetailScreen extends ConsumerStatefulWidget {
   const DoctorAppointmentDetailScreen({super.key, required this.appointmentId});
 
   final String appointmentId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DoctorAppointmentDetailScreen> createState() =>
+      _DoctorAppointmentDetailScreenState();
+}
+
+// Las acciones viven aquí y no en _DetailBody: al cancelar, el stream quita
+// los botones enseguida, y esta pantalla sigue montada para avisar y volver.
+class _DoctorAppointmentDetailScreenState
+    extends ConsumerState<DoctorAppointmentDetailScreen> {
+  bool _cancelling = false;
+
+  String get appointmentId => widget.appointmentId;
+
+  Future<void> _reschedule(Appointment appointment) async {
+    final newStartAt = await showRescheduleAppointmentSheet(
+      context,
+      appointment,
+    );
+    if (newStartAt == null || !mounted) return;
+    showAppSnackBar(
+      context,
+      'Cita reprogramada para el ${formatShortDate(newStartAt)} '
+      'a las ${formatTime(newStartAt)}.',
+    );
+  }
+
+  Future<void> _cancel(Appointment appointment) async {
+    if (_cancelling) return;
+    final confirmed = await confirmDoctorCancelAppointment(
+      context,
+      appointment,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _cancelling = true);
+    String message;
+    var leave = true;
+    try {
+      await ref
+          .read(appointmentRepositoryProvider)
+          .cancelAppointment(appointment.id, UserRole.doctor);
+      message = 'Cita cancelada. El horario quedó libre.';
+    } on TimeoutException {
+      // La cancelación queda en cola y se sincroniza al volver la conexión.
+      message =
+          'Cita cancelada. Se confirmará cuando vuelvas a tener conexión.';
+    } catch (_) {
+      message = 'No pudimos cancelar la cita. Revisa tu internet e inténtalo de nuevo.';
+      leave = false;
+    }
+    if (!mounted) return;
+    setState(() => _cancelling = false);
+    showAppSnackBar(context, message);
+    if (leave) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final appointment = ref.watch(doctorAppointmentProvider(appointmentId));
 
     return Scaffold(
@@ -35,7 +100,12 @@ class DoctorAppointmentDetailScreen extends ConsumerWidget {
               message: 'Puede que se haya borrado. Vuelve a tu agenda.',
             );
           }
-          return _DetailBody(appointment: appointment);
+          return _DetailBody(
+            appointment: appointment,
+            isCancelling: _cancelling,
+            onReschedule: () => _reschedule(appointment),
+            onCancel: () => _cancel(appointment),
+          );
         },
       ),
     );
@@ -43,9 +113,17 @@ class DoctorAppointmentDetailScreen extends ConsumerWidget {
 }
 
 class _DetailBody extends ConsumerWidget {
-  const _DetailBody({required this.appointment});
+  const _DetailBody({
+    required this.appointment,
+    required this.isCancelling,
+    required this.onReschedule,
+    required this.onCancel,
+  });
 
   final Appointment appointment;
+  final bool isCancelling;
+  final VoidCallback onReschedule;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -148,10 +226,20 @@ class _DetailBody extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
       ],
       recordButton,
-      // PENDIENTE (CARLA): botones "Reprogramar" y "Cancelar cita".
-      // Van aquí cuando existan rescheduleAppointment(appointmentId, newStartAt)
-      // y cancelAppointment(appointmentId, UserRole.doctor). No escribir
-      // nuestra propia lógica de horarios (MediCare-Responsabilities.txt).
+      const SizedBox(height: AppSpacing.sm),
+      AppButton(
+        label: 'Reprogramar',
+        icon: Icons.event_repeat_rounded,
+        variant: AppButtonVariant.secondary,
+        onPressed: isCancelling ? null : onReschedule,
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      AppButton(
+        label: 'Cancelar cita',
+        variant: AppButtonVariant.destructive,
+        isLoading: isCancelling,
+        onPressed: onCancel,
+      ),
     ];
   }
 }
