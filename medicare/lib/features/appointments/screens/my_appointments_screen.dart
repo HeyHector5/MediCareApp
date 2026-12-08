@@ -15,15 +15,11 @@ const double _listBottomPadding = AppSpacing.xxl * 2;
 // Floating button elevation (branding.md, section 5).
 const double _fabElevation = 3;
 
-/// "Mis citas" tab of the patient's bottom menu: upcoming appointments.
-/// Lives inside PatientShell, so it has no back arrow nor its own menu.
 class MyAppointmentsScreen extends ConsumerWidget {
   const MyAppointmentsScreen({super.key});
 
-  // AppRoutes has no specialties route yet: the doctors list is the start of
-  // the booking flow.
   static void _openBooking(BuildContext context) =>
-      Navigator.pushNamed(context, AppRoutes.doctors);
+      Navigator.pushNamed(context, AppRoutes.specialties);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
