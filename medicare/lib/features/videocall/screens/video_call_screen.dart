@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:jitsi_meet_flutter_sdk/jitsi_meet_flutter_sdk.dart';
@@ -7,10 +8,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../models/models.dart';
-import '../utils/jitsi_link.dart';
 
 /// Pantalla previa a la videollamada. Recibe el ID de la cita, la lee de Firestore
-/// y abre la sala de Jitsi DENTRO de la app (SDK jitsi_meet_flutter_sdk).
+/// y abre la sala DENTRO de la app (SDK jitsi_meet_flutter_sdk) en JaaS (8x8.vc).
+/// La sala y el permiso para entrar (token) los da la Cloud Function videoCallToken.
 /// La usan el paciente y el médico (ruta AppRoutes.videoCall, argumento: appointmentId).
 class VideoCallScreen extends StatefulWidget {
   const VideoCallScreen({super.key, required this.appointmentId});
@@ -55,29 +56,39 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
         ? appointment.doctorName
         : appointment.patientName;
 
-    final options = JitsiMeetConferenceOptions(
-      serverURL: 'https://meet.jit.si',
-      // Paciente y médico usan la misma cita -> la misma sala.
-      room: videoRoomFor(appointment),
-      userInfo: JitsiMeetUserInfo(displayName: myName),
-      configOverrides: {
-        'startWithAudioMuted': false,
-        'startWithVideoMuted': false,
-        'subject': 'Consulta MediCare',
-      },
-      featureFlags: {
-        // false: al colgar se cierra la llamada y vuelve a esta pantalla.
-        FeatureFlags.welcomePageEnabled: false,
-        // Sin la pantalla previa de Jitsi: ya mostramos la nuestra.
-        FeatureFlags.preJoinPageEnabled: false,
-        // No ofrecer invitar a otras personas: la consulta es privada.
-        FeatureFlags.inviteEnabled: false,
-        FeatureFlags.unsafeRoomWarningEnabled: false,
-      },
-    );
-
     setState(() => _isJoining = true);
     try {
+      // El servidor revisa que la cita sea mía y me da la sala y el token de JaaS.
+      final result = await FirebaseFunctions.instanceFor(region: 'us-east1')
+          .httpsCallable('videoCallToken')
+          .call({'appointmentId': appointment.id});
+      final data = Map<String, dynamic>.from(result.data as Map);
+
+      final options = JitsiMeetConferenceOptions(
+        serverURL: 'https://8x8.vc',
+        // Paciente y médico usan la misma cita -> la misma sala.
+        room: data['room'] as String,
+        token: data['token'] as String,
+        userInfo: JitsiMeetUserInfo(displayName: myName),
+        configOverrides: {
+          'startWithAudioMuted': false,
+          'startWithVideoMuted': false,
+          'subject': 'Consulta MediCare',
+          'defaultLanguage': 'es',
+        },
+        featureFlags: {
+          // false: al colgar se cierra la llamada y vuelve a esta pantalla.
+          FeatureFlags.welcomePageEnabled: false,
+          // Sin la pantalla previa de Jitsi: ya mostramos la nuestra.
+          FeatureFlags.preJoinPageEnabled: false,
+          // No ofrecer invitar a otras personas: la consulta es privada.
+          FeatureFlags.inviteEnabled: false,
+          FeatureFlags.unsafeRoomWarningEnabled: false,
+          // El chat se hace en MediCare, donde queda guardado.
+          FeatureFlags.chatEnabled: false,
+        },
+      );
+
       // Abre la llamada a pantalla completa encima de la app.
       await _jitsi.join(
         options,
@@ -99,16 +110,34 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
           },
         ),
       );
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+      setState(() => _isJoining = false);
+      // Solo los errores que lanza videoCallToken traen un mensaje en español.
+      // Los demás (sin red, "INTERNAL"...) son técnicos: usamos el genérico.
+      final message = e.message ?? '';
+      final isOwnError =
+          _tokenErrorCodes.contains(e.code) && message.isNotEmpty;
+      showAppSnackBar(context, isOwnError ? message : _joinErrorMessage);
     } catch (_) {
       // Por ejemplo, si el plugin no está compilado (PlatformException).
       if (!mounted) return;
       setState(() => _isJoining = false);
-      showAppSnackBar(
-        context,
-        'No pudimos abrir la videollamada. Inténtalo de nuevo.',
-      );
+      showAppSnackBar(context, _joinErrorMessage);
     }
   }
+
+  static const _joinErrorMessage =
+      'No pudimos abrir la videollamada. Inténtalo de nuevo.';
+
+  /// Códigos de error que lanza la función videoCallToken (functions/video-call-token.js).
+  static const _tokenErrorCodes = {
+    'unauthenticated',
+    'invalid-argument',
+    'not-found',
+    'permission-denied',
+    'failed-precondition',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -212,6 +241,10 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
             text:
                 'Permite el uso de la cámara y el micrófono cuando te lo pida.',
           ),
+          if (!isDoctor)
+            _Tip(
+              text: 'Si el médico aún no ha entrado, espera unos segundos en la sala.',
+            ),
           const SizedBox(height: AppSpacing.xl),
           AppButton(
             label: 'Unirse a la videollamada',

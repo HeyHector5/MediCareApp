@@ -3,11 +3,18 @@ const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestor
 const { getMessaging } = require('firebase-admin/messaging');
 const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall } = require('firebase-functions/v2/https');
+const { defineSecret, defineString } = require('firebase-functions/params');
 const { transition, reminderDue, reminderWindow, noticeId, noticeData, recipients } = require('./appointment-notices');
+const { createVideoCallToken } = require('./video-call-token');
 
 initializeApp();
 const db = getFirestore();
 const region = 'us-east1';
+
+const jaasPrivateKey = defineSecret('JAAS_PRIVATE_KEY');
+const jaasAppId = defineString('JAAS_APP_ID');
+const jaasKeyId = defineString('JAAS_KEY_ID');
 
 function inbox(uid, id) {
   return db.collection('users').doc(uid).collection('notifications').doc(id);
@@ -102,4 +109,17 @@ exports.deliverAppointmentNotice = onDocumentCreated(
       await receipt.set({ sentAt: FieldValue.serverTimestamp() });
     }
   },
+);
+
+exports.videoCallToken = onCall(
+  { region, secrets: [jaasPrivateKey] },
+  request => createVideoCallToken({
+    auth: request.auth,
+    data: request.data,
+    loadAppointment: async id => (await db.collection('appointments').doc(id).get()).data(),
+    appId: jaasAppId.value(),
+    keyId: jaasKeyId.value(),
+    privateKey: jaasPrivateKey.value(),
+    now: Math.floor(Date.now() / 1000),
+  }),
 );
