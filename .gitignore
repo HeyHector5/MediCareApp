@@ -7,6 +7,11 @@
 .history
 .idea/
 
+# Node / Firebase CLI
+node_modules/
+firebase-debug.log*
+firestore-debug.log*
+.firebase/
 
 # Flutter repo-specific
 /bin/cache/
