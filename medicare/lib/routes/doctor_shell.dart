@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/doctor_agenda/screens/doctor_agenda_screen.dart';
 import '../features/chat/screens/conversations_screen.dart';
+import '../features/chat/widgets/unread_messages_icon.dart';
 import '../features/medics/screens/patients_screen.dart';
 import '../features/profiles/screens/doctor_profile_screen.dart';
 import 'app_routes.dart';
@@ -44,7 +45,7 @@ class _DoctorShellState extends State<DoctorShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.calendar_month_rounded), label: 'Agenda'),
           NavigationDestination(icon: Icon(Icons.group_rounded), label: 'Pacientes'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_rounded), label: 'Mensajes'),
+          NavigationDestination(icon: UnreadMessagesIcon(), label: 'Mensajes'),
           NavigationDestination(icon: Icon(Icons.person_rounded), label: 'Perfil'),
         ],
       ),

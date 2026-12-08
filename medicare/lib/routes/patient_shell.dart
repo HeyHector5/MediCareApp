@@ -5,6 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/widgets/app_card.dart';
 import '../features/chat/screens/conversations_screen.dart';
+import '../features/chat/widgets/unread_messages_icon.dart';
 import '../features/profiles/screens/patient_profile_screen.dart';
 import 'app_routes.dart';
 
@@ -39,7 +40,7 @@ class _PatientShellState extends State<PatientShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Inicio'),
           NavigationDestination(icon: Icon(Icons.calendar_month_rounded), label: 'Mis citas'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_rounded), label: 'Mensajes'),
+          NavigationDestination(icon: UnreadMessagesIcon(), label: 'Mensajes'),
           NavigationDestination(icon: Icon(Icons.person_rounded), label: 'Perfil'),
         ],
       ),

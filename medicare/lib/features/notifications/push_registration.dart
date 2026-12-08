@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../routes/app_routes.dart';
+import '../chat/active_conversation.dart';
 
 const _webKey = String.fromEnvironment('FCM_WEB_VAPID_KEY');
 
@@ -24,26 +25,29 @@ Future<bool> registerAppointmentAlerts({bool ask = false}) async {
   final messaging = FirebaseMessaging.instance;
   if (!await messaging.isSupported()) return false;
   if (kIsWeb && _webKey.isEmpty) {
-    if (ask)
+    if (ask) {
       throw StateError(
         'Los avisos del navegador aún no están disponibles. Puedes verlos en la aplicación.',
       );
+    }
     return false;
   }
   final settings = ask
       ? await messaging.requestPermission()
       : await messaging.getNotificationSettings();
   if (settings.authorizationStatus != AuthorizationStatus.authorized &&
-      settings.authorizationStatus != AuthorizationStatus.provisional)
+      settings.authorizationStatus != AuthorizationStatus.provisional) {
     return false;
+  }
   if (!kIsWeb &&
       defaultTargetPlatform == TargetPlatform.iOS &&
       await messaging.getAPNSToken() == null) {
     return false;
   }
   final token = await messaging.getToken(vapidKey: kIsWeb ? _webKey : null);
-  if (token == null || FirebaseAuth.instance.currentUser?.uid != uid)
+  if (token == null || FirebaseAuth.instance.currentUser?.uid != uid) {
     return false;
+  }
   await _bindToken(uid, token);
   return true;
 }
@@ -100,10 +104,20 @@ class _AppointmentPushSessionState extends State<AppointmentPushSession> {
     _subscriptions.add(
       FirebaseMessaging.onMessage.listen((message) {
         final context = widget.navigatorKey.currentContext;
-        if (context == null || !_isMine(message)) return;
+        if (context == null || !context.mounted || !_isMine(message)) return;
+        final conversationId = _chatId(message);
+        // Already reading that chat: the message is on screen.
+        if (conversationId != null &&
+            conversationId == activeConversationId.value) {
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Tienes un nuevo aviso de tu cita.'),
+            content: Text(
+              conversationId == null
+                  ? 'Tienes un nuevo aviso de tu cita.'
+                  : _chatSnackText(message),
+            ),
             action: SnackBarAction(
               label: 'Ver',
               onPressed: () => _open(message),
@@ -116,24 +130,50 @@ class _AppointmentPushSessionState extends State<AppointmentPushSession> {
     final initial = await messaging.getInitialMessage();
     if (initial != null && mounted) {
       await auth.authStateChanges().first;
-      if (mounted)
+      if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _open(initial);
         });
+      }
       WidgetsBinding.instance.scheduleFrame();
     }
   }
 
+  /// For the signed-in user: an appointment notice (noticeId) or a chat
+  /// message (type "chat" with a conversationId).
   bool _isMine(RemoteMessage message) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     return uid != null &&
         message.data['uid'] == uid &&
-        message.data['noticeId'] is String;
+        (message.data['noticeId'] is String || _chatId(message) != null);
+  }
+
+  /// The conversation of a chat push (chatMessageCreated), or null.
+  static String? _chatId(RemoteMessage message) {
+    final id = message.data['conversationId'];
+    return message.data['type'] == 'chat' && id is String && id.isNotEmpty
+        ? id
+        : null;
+  }
+
+  /// The title of a chat push is the sender's name.
+  static String _chatSnackText(RemoteMessage message) {
+    final sender = message.notification?.title ?? '';
+    return sender.isEmpty
+        ? 'Tienes un mensaje nuevo.'
+        : 'Nuevo mensaje de $sender';
   }
 
   void _open(RemoteMessage message) {
-    if (_isMine(message))
-      widget.navigatorKey.currentState?.pushNamed(AppRoutes.notifications);
+    if (!_isMine(message)) return;
+    final navigator = widget.navigatorKey.currentState;
+    final conversationId = _chatId(message);
+    if (conversationId == null) {
+      navigator?.pushNamed(AppRoutes.notifications);
+    } else if (conversationId != activeConversationId.value) {
+      // Not when that chat is already open: it would be stacked twice.
+      navigator?.pushNamed(AppRoutes.chat, arguments: conversationId);
+    }
   }
 
   @override

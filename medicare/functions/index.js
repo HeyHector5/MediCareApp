@@ -7,6 +7,8 @@ const { onCall } = require('firebase-functions/v2/https');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const { transition, reminderDue, reminderWindow, noticeId, noticeData, recipients } = require('./appointment-notices');
 const { createVideoCallToken } = require('./video-call-token');
+const { chatNotice, chatPush } = require('./chat-notices');
+const { logger } = require('firebase-functions');
 
 initializeApp();
 const db = getFirestore();
@@ -122,4 +124,38 @@ exports.videoCallToken = onCall(
     privateKey: jaasPrivateKey.value(),
     now: Math.floor(Date.now() / 1000),
   }),
+);
+
+const invalidTokenCodes = ['messaging/invalid-registration-token', 'messaging/registration-token-not-registered'];
+
+// Same cleanup as deliverAppointmentNotice: forget a dead token unless it now
+// belongs to someone else.
+async function dropDevice(device, uid) {
+  await db.runTransaction(async tx => {
+    if ((await tx.get(device.ref)).data()?.uid === uid) tx.delete(device.ref);
+  });
+}
+
+// No retry: a failed push is not resent (the message is still in the chat),
+// so a retry can never show the same message twice.
+exports.chatMessageCreated = onDocumentCreated(
+  { document: 'conversations/{conversationId}/messages/{messageId}', region },
+  async event => {
+    const { conversationId } = event.params;
+    const conversation = (await db.collection('conversations').doc(conversationId).get()).data();
+    const notice = chatNotice(conversation, event.data?.data());
+    if (!notice) return;
+    const devices = await db.collection('notificationDevices').where('uid', '==', notice.recipientId).get();
+    for (const device of devices.docs) {
+      try {
+        await getMessaging().send(chatPush(device.id, notice, conversationId));
+      } catch (error) {
+        if (invalidTokenCodes.includes(error.code)) {
+          await dropDevice(device, notice.recipientId);
+        } else {
+          logger.error('Chat push failed', { conversationId, code: error.code });
+        }
+      }
+    }
+  },
 );

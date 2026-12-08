@@ -30,6 +30,15 @@ final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
       .map((snapshot) => snapshot.docs.map(Conversation.fromFirestore).toList());
 });
 
+/// Unread messages of the signed-in user across all their conversations,
+/// for the badge on the "Mensajes" tab. 0 while loading or on error.
+final unreadMessagesCountProvider = Provider<int>((ref) {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return 0;
+  final conversations = ref.watch(conversationsProvider).value ?? const [];
+  return conversations.fold(0, (total, c) => total + c.unreadFor(uid));
+});
+
 /// One conversation in real time
 final conversationProvider =
     StreamProvider.autoDispose.family<Conversation?, String>((ref, conversationId) {

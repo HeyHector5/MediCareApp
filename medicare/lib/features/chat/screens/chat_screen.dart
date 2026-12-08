@@ -8,6 +8,7 @@ import 'package:medicare/core/theme/app_spacing.dart';
 import 'package:medicare/core/widgets/widgets.dart';
 import 'package:medicare/models/models.dart';
 
+import '../active_conversation.dart';
 import '../providers/chat_providers.dart';
 import '../utils/chat_formatters.dart';
 import '../widgets/message_bubble.dart';
@@ -47,12 +48,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _lastMessageId;
   bool _markingRead = false;
 
+  /// activeConversationId before this chat opened, restored in [dispose].
+  String? _previousActiveId;
+
   bool get _hasId => widget.conversationId.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
+    _previousActiveId = activeConversationId.value;
     if (!_hasId) return;
+    // Pushes for this conversation are not announced while it is open.
+    activeConversationId.value = widget.conversationId;
 
     // Mark as read when the chat opens and every time a new message arrives
     // (each one increments my unread count).
@@ -77,6 +84,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    if (_hasId) activeConversationId.value = _previousActiveId;
     _textController.dispose();
     _scrollController.dispose();
     super.dispose();
