@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../core/widgets/placeholder_screen.dart';
+import '../features/auth/screens/login_screen.dart';
 import '../models/collections.dart';
 import 'doctor_shell.dart';
 import 'patient_shell.dart';
@@ -22,10 +22,11 @@ class AuthGate extends StatelessWidget {
           return const _Loading();
         }
         final user = snapshot.data;
-        if (user == null) {
-          // Reemplazar por la pantalla real de ANGEL
-          return const PlaceholderScreen(title: 'Iniciar sesión', owner: 'ANGEL');
-        }
+       
+      if (user == null) {
+     return const LoginScreen();
+      }
+
         return _RoleRouter(key: ValueKey(user.uid), uid: user.uid);
       },
     );

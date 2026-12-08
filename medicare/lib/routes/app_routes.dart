@@ -6,17 +6,18 @@ class AppRoutes {
 
   static const root = '/';
 
-  // ---- Acceso (ANGEL) ----
+  // ---- Acceso ----
   static const login = '/login';
   static const register = '/register';
   static const forgotPassword = '/forgot-password';
 
-  // ---- Contenedores con menú inferior (ELVIS) ----
+  // ---- Contenedores con menú inferior ----
   static const patientHome = '/patient';
   static const doctorHome = '/doctor';
 
   // ---- Paciente ----
   // ERIC
+  static const specialties = '/specialties';
   static const doctors = '/doctors'; // argumento opcional: specialtyId
   static const doctorDetail = '/doctors/detail'; // argumento: doctorId
   // CARLA

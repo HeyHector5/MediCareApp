@@ -1,19 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medicare/core/providers/firebase_providers.dart';
-import 'package:medicare/core/theme/app_colors.dart';
 import 'package:medicare/core/theme/app_spacing.dart';
 import 'package:medicare/core/widgets/widgets.dart';
 import 'package:medicare/models/models.dart';
 
 import '../providers/profile_providers.dart';
-
-// Profile avatar size from branding.md section 7; AppAvatar has no named size for it.
-const double _avatarSize = 96;
-
-const _saveTimeout = Duration(seconds: 10);
+import '../widgets/profile_actions.dart';
+import '../widgets/profile_header.dart';
+import '../widgets/profile_save_mixin.dart';
 
 final _phonePattern = RegExp(r'^\d{3}-\d{3}-\d{4}$');
 
@@ -24,7 +19,8 @@ class PatientProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<PatientProfileScreen> createState() => _PatientProfileScreenState();
 }
 
-class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
+class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen>
+    with ProfileSaveMixin {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -32,7 +28,6 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
 
   String? _loadedUserId;
   DateTime? _birthDate;
-  bool _saving = false;
 
   @override
   void initState() {
@@ -82,53 +77,15 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
   Future<void> _save(AppUser user) async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _saving = true);
-    try {
-      await ref
-          .read(profileRepositoryProvider)
-          .updateProfile(
+    await saveProfile(
+      () => ref.read(profileRepositoryProvider).updateProfile(
             user.copyWith(
               name: _nameController.text.trim(),
               phone: _phoneController.text.trim(),
               birthDate: _birthDate,
             ),
-          )
-          .timeout(_saveTimeout);
-      if (mounted) showAppSnackBar(context, 'Tus cambios se guardaron.');
-    } on TimeoutException {
-      // Firestore keeps the write queued offline and syncs it on reconnect.
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Guardamos tus cambios. Se enviarán cuando vuelvas a tener conexión.',
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'No pudimos guardar tus cambios. Revisa tu internet e inténtalo de nuevo.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _confirmSignOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => const _SignOutDialog(),
+          ),
     );
-    if (confirmed != true || !mounted) return;
-
-    try {
-      await ref.read(firebaseAuthProvider).signOut();
-    } catch (_) {
-      if (mounted) {
-        showAppSnackBar(context, 'No pudimos cerrar tu sesión. Inténtalo de nuevo.');
-      }
-    }
   }
 
   void _retry() => ref.invalidate(currentUserProvider);
@@ -166,12 +123,12 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ProfileHeader(user: user),
+            ProfileHeader(name: user.name, details: [user.email]),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(
               label: 'Nombre completo',
               controller: _nameController,
-              enabled: !_saving,
+              enabled: !saving,
               keyboardType: TextInputType.name,
               textInputAction: TextInputAction.next,
               validator: _validateName,
@@ -181,7 +138,7 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
               label: 'Teléfono',
               controller: _phoneController,
               hint: '809-555-1234',
-              enabled: !_saving,
+              enabled: !saving,
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.done,
               validator: _validatePhone,
@@ -192,86 +149,15 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
               controller: _birthDateController,
               hint: 'dd/mm/aaaa',
               prefixIcon: Icons.calendar_month_rounded,
-              enabled: !_saving,
+              enabled: !saving,
               readOnly: true,
               onTap: _pickBirthDate,
             ),
             const SizedBox(height: AppSpacing.xl),
-            AppButton(
-              label: 'Guardar cambios',
-              isLoading: _saving,
-              onPressed: () => _save(user),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppButton(
-              label: 'Cerrar sesión',
-              variant: AppButtonVariant.destructive,
-              onPressed: _saving ? null : _confirmSignOut,
-            ),
+            ProfileActions(saving: saving, onSave: () => _save(user)),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.user});
-
-  final AppUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      children: [
-        AppAvatar(name: user.name, size: _avatarSize),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(user.name, style: textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                user.email,
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SignOutDialog extends StatelessWidget {
-  const _SignOutDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-      ),
-      title: const Text('¿Seguro que quieres cerrar sesión?'),
-      content: const Text('Tendrás que volver a entrar para ver tus citas.'),
-      actions: [
-        AppButton(
-          label: 'Volver',
-          variant: AppButtonVariant.text,
-          expand: false,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        AppButton(
-          label: 'Cerrar sesión',
-          variant: AppButtonVariant.destructive,
-          expand: false,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-      ],
     );
   }
 }

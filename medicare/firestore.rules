@@ -11,9 +11,19 @@ service cloud.firestore {
       allow update: if isUser(uid) && request.resource.data.role == resource.data.role;
 
       match /notifications/{notificationId} {
-        allow read, update, delete: if isUser(uid);
-        allow create: if isSignedIn();
+        allow read, delete: if isUser(uid);
+        allow update: if isUser(uid) && (!notificationId.matches('appt-.*') ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+           request.resource.data.read is bool));
+        allow create: if isSignedIn() && !notificationId.matches('appt-.*');
       }
+    }
+
+    // A token identifies one installation. Only the server enumerates destinations.
+    match /notificationDevices/{token} {
+      allow create, update: if isSignedIn() && request.resource.data.keys().hasOnly(['uid']) &&
+        request.resource.data.uid == request.auth.uid;
+      allow delete: if isUser(resource.data.uid);
     }
 
     match /specialties/{specialtyId} {
@@ -28,7 +38,8 @@ service cloud.firestore {
     match /appointments/{appointmentId} {
       allow read: if isUser(resource.data.patientId) || isUser(resource.data.doctorId);
       allow create: if isUser(request.resource.data.patientId);
-      allow update: if isUser(resource.data.patientId) || isUser(resource.data.doctorId);
+      allow update: if (isUser(resource.data.patientId) || isUser(resource.data.doctorId)) &&
+        request.resource.data.patientId == resource.data.patientId;
     }
 
     match /bookedSlots/{slotId} {
