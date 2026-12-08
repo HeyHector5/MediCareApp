@@ -4,6 +4,15 @@ const { HttpsError } = require('firebase-functions/v2/https');
 // JaaS tokens last long enough for a consultation plus some delay.
 const tokenLifetimeSeconds = 2 * 60 * 60;
 
+// Marks the errors written for the user. Firebase reuses the same codes for its
+// own errors (a function that isn't deployed is "not-found" with "NOT_FOUND"),
+// so the app only shows the message when this marker is present.
+const errorSource = 'videoCallToken';
+
+function userError(code, message) {
+  return new HttpsError(code, message, { source: errorSource });
+}
+
 // Jitsi normalizes room names to lowercase; the token's room must match.
 function roomNameFor(appointmentId) {
   return `medicare-${appointmentId.toLowerCase()}`;
@@ -11,28 +20,28 @@ function roomNameFor(appointmentId) {
 
 function requireAppointmentId(auth, data) {
   if (!auth?.uid) {
-    throw new HttpsError('unauthenticated', 'Inicia sesión para entrar a la videollamada.');
+    throw userError('unauthenticated', 'Inicia sesión para entrar a la videollamada.');
   }
   const appointmentId = data?.appointmentId;
   // A "/" would turn the ID into a Firestore path and make .doc() throw.
   if (typeof appointmentId !== 'string' || !appointmentId.trim() || appointmentId.includes('/')) {
-    throw new HttpsError('invalid-argument', 'No encontramos la cita. Ábrela de nuevo desde tus citas.');
+    throw userError('invalid-argument', 'No encontramos la cita. Ábrela de nuevo desde tus citas.');
   }
   return appointmentId;
 }
 
 function checkAppointment(appointment, uid) {
   if (!appointment) {
-    throw new HttpsError('not-found', 'Esta cita ya no existe.');
+    throw userError('not-found', 'Esta cita ya no existe.');
   }
   if (uid !== appointment.patientId && uid !== appointment.doctorId) {
-    throw new HttpsError('permission-denied', 'Solo el paciente y el médico de esta cita pueden entrar.');
+    throw userError('permission-denied', 'Solo el paciente y el médico de esta cita pueden entrar.');
   }
   if (appointment.modality !== 'video_call') {
-    throw new HttpsError('failed-precondition', 'Esta cita es presencial y no tiene videollamada.');
+    throw userError('failed-precondition', 'Esta cita es presencial y no tiene videollamada.');
   }
   if (appointment.status !== 'scheduled') {
-    throw new HttpsError('failed-precondition', 'Esta cita ya no está activa.');
+    throw userError('failed-precondition', 'Esta cita ya no está activa.');
   }
 }
 

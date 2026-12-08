@@ -46,6 +46,8 @@ async function rejectsWith(promise, code) {
   await assert.rejects(promise, error => {
     assert.equal(error.code, code);
     assert.ok(error.message.length > 0);
+    // The app only shows messages carrying this marker.
+    assert.deepEqual(error.details, { source: 'videoCallToken' });
     return true;
   });
 }

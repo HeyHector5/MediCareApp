@@ -113,11 +113,16 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       setState(() => _isJoining = false);
-      // Solo los errores que lanza videoCallToken traen un mensaje en español.
-      // Los demás (sin red, "INTERNAL"...) son técnicos: usamos el genérico.
+      // Solo los errores que escribe videoCallToken traen un mensaje en español,
+      // y los marca con details.source. Firebase usa los mismos códigos para
+      // los suyos (función sin desplegar = "not-found" con "NOT_FOUND"), que
+      // son técnicos: para esos usamos el genérico.
+      final details = e.details;
       final message = e.message ?? '';
       final isOwnError =
-          _tokenErrorCodes.contains(e.code) && message.isNotEmpty;
+          details is Map &&
+          details['source'] == _tokenErrorSource &&
+          message.isNotEmpty;
       showAppSnackBar(context, isOwnError ? message : _joinErrorMessage);
     } catch (_) {
       // Por ejemplo, si el plugin no está compilado (PlatformException).
@@ -130,14 +135,8 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
   static const _joinErrorMessage =
       'No pudimos abrir la videollamada. Inténtalo de nuevo.';
 
-  /// Códigos de error que lanza la función videoCallToken (functions/video-call-token.js).
-  static const _tokenErrorCodes = {
-    'unauthenticated',
-    'invalid-argument',
-    'not-found',
-    'permission-denied',
-    'failed-precondition',
-  };
+  /// Marca de los errores de videoCallToken (functions/video-call-token.js).
+  static const _tokenErrorSource = 'videoCallToken';
 
   @override
   Widget build(BuildContext context) {
