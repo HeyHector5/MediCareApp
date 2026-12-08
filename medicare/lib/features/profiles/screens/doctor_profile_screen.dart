@@ -4,6 +4,7 @@ import 'package:medicare/core/providers/firebase_providers.dart';
 import 'package:medicare/core/theme/app_spacing.dart';
 import 'package:medicare/core/widgets/widgets.dart';
 import 'package:medicare/models/models.dart';
+import 'package:medicare/routes/app_routes.dart';
 
 import '../providers/profile_providers.dart';
 import '../widgets/profile_actions.dart';
@@ -141,6 +142,15 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen>
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
               validator: _validateYears,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppButton(
+              label: 'Mi disponibilidad',
+              variant: AppButtonVariant.secondary,
+              icon: Icons.schedule_rounded,
+              onPressed: saving
+                  ? null
+                  : () => Navigator.pushNamed(context, AppRoutes.availability),
             ),
             const SizedBox(height: AppSpacing.xl),
             ProfileActions(saving: saving, onSave: () => _save(doctor)),

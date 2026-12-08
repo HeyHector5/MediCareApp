@@ -7,9 +7,6 @@ import 'package:medicare/firebase_options.dart';
 
 import 'screens/doctor_profile_screen.dart';
 
-// Sign in with a doctor account (role "doctor" with a doctors/{uid} document):
-// flutter run -t lib/features/profiles/doctor_profile_preview.dart
-//   --dart-define=TEST_EMAIL=<email> --dart-define=TEST_PASSWORD=<password>
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
