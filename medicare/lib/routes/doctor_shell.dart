@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/doctor_agenda/screens/doctor_agenda_screen.dart';
 import '../features/chat/screens/conversations_screen.dart';
+import '../features/medics/screens/patients_screen.dart';
 import '../features/profiles/screens/doctor_profile_screen.dart';
 import 'app_routes.dart';
 
@@ -21,7 +22,7 @@ class _DoctorShellState extends State<DoctorShell> {
 
  static const _tabs = <Widget>[
   DoctorAgendaScreen(),
-  //SpecialtiesScreen(),
+  PatientsScreen(),
   ConversationsScreen(),
   DoctorProfileScreen(),
 ];

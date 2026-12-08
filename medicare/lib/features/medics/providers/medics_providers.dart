@@ -60,3 +60,15 @@ final bookedTimesProvider =
                 .toSet(),
           );
     });
+
+/// Lowercase and remove accents so "maria" finds "María". Used by the search
+/// boxes of the doctors and patients lists.
+String normalizeForSearch(String text) {
+  const from = 'áéíóúüñ';
+  const to = 'aeiouun';
+  var result = text.toLowerCase();
+  for (var i = 0; i < from.length; i++) {
+    result = result.replaceAll(from[i], to[i]);
+  }
+  return result;
+}
